@@ -60,7 +60,7 @@ func (f *Formatter) String() string {
 
 func (f *Formatter) Reset() *Formatter {
 	if f != nil {
-		return f.Reset()
+		f.Fmt.Reset()
 	}
 	return f
 }

@@ -75,8 +75,7 @@ forRequests:
 
 		sp := bytes.FindByte(request[pos:pos+lineEnd], ' ')
 		if sp == -1 {
-			ctx.NewError().S("expected method, found ").Q(bytes.AsString(request[pos:]))
-			return i + 1, consumed, false
+			return i + 1, consumed, ctx.Err.New().S("expected method, found ").Q(bytes.AsString(request[pos:])).OK()
 		}
 		r.Method = bytes.AsString(request[pos : pos+sp])
 		pos += len(r.Method) + 1
@@ -84,8 +83,7 @@ forRequests:
 
 		uriEnd := bytes.FindByte(request[pos:pos+lineEnd], ' ')
 		if uriEnd == -1 {
-			ctx.NewError().S("expected space after URI, found ").Q(bytes.AsString(request[pos : pos+lineEnd]))
-			return i + 1, consumed, false
+			return i + 1, consumed, ctx.Err.New().S("expected space after URI, found ").Q(bytes.AsString(request[pos : pos+lineEnd])).OK()
 		}
 
 		queryBegin := bytes.FindByte(request[pos:pos+uriEnd], '?')
@@ -103,8 +101,7 @@ forRequests:
 
 		const versionPrefix = "HTTP/"
 		if bytes.AsString(request[pos:pos+len(versionPrefix)]) != versionPrefix {
-			ctx.NewError().S("expected protocol, found ").Q(bytes.AsString(request[pos : pos+lineEnd]))
-			return i + 1, consumed, false
+			return i + 1, consumed, ctx.Err.New().S("expected protocol, found ").Q(bytes.AsString(request[pos : pos+lineEnd])).OK()
 		}
 		r.Proto = bytes.AsString(request[pos : pos+lineEnd])
 		/*
@@ -147,8 +144,7 @@ forRequests:
 			header := bytes.AsString(request[pos : pos+lineEnd])
 			colon := strings.FindChar(header, ':')
 			if colon == -1 {
-				ctx.NewError().S("expected HTTP header, got ").Q(header)
-				return i + 1, consumed, false
+				return i + 1, consumed, ctx.Err.New().S("expected HTTP header, got ").Q(header).OK()
 			}
 
 			key := header[:colon]
@@ -163,8 +159,7 @@ forRequests:
 		if r.Headers.Has("Content-Length") {
 			contentLength, err := r.Headers.GetInt("Content-Length")
 			if (err != nil) || (contentLength < 0) {
-				ctx.NewError().S("invalid Content-Length value: ").Q(r.Headers.Get("Content-Length"))
-				return i + 1, consumed, false
+				return i + 1, consumed, ctx.Err.New().S("invalid Content-Length value: ").Q(r.Headers.Get("Content-Length")).OK()
 			}
 
 			if len(request[pos:]) < contentLength {

@@ -261,6 +261,5 @@ func ReportPotentialError(ctx *context.Context, errno uintptr) bool {
 	if errno == 0 {
 		return true
 	}
-	ctx.NewErrorWithCode(int(errno)).S(Errno(errno).String())
-	return false
+	return ctx.Err.NewWithCode(int(errno)).S(Errno(errno).String()).OK()
 }

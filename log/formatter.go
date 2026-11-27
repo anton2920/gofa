@@ -1,6 +1,10 @@
 package log
 
-import "github.com/anton2920/gofa/fmt"
+import (
+	"unsafe"
+
+	"github.com/anton2920/gofa/fmt"
+)
 
 type Formatter struct {
 	Fmt fmt.Formatter
@@ -9,8 +13,17 @@ type Formatter struct {
 	CurrentLevel Level
 }
 
-func (f *Formatter) InitWithByteSlice(buf []byte) {
-	f.Fmt.InitWithByteSlice(buf)
+func (f *Formatter) InitWithUnsafePointer(ptr unsafe.Pointer, n int) *Formatter {
+	f.Fmt.InitWithUnsafePointer(ptr, n)
+	return f
+}
+
+func (f *Formatter) InitWithBytePointer(ptr *byte, n int) *Formatter {
+	return f.InitWithUnsafePointer(unsafe.Pointer(ptr), n)
+}
+
+func (f *Formatter) InitWithByteSlice(buf []byte) *Formatter {
+	return f.InitWithBytePointer(&buf[0], len(buf))
 }
 
 func (f *Formatter) InitWithMinimumLevelAndByteSlice(level Level, buf []byte) {

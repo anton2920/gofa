@@ -21,8 +21,7 @@ func ParseQuery(ctx *context.Context, vs *Values, query string) bool {
 		var key string
 		key, query, _ = strings.Cut(query, "&")
 		if strings.FindChar(key, ';') != -1 {
-			ctx.NewError().S("invalid semicolon separator in query")
-			return false
+			return ctx.Err.New().S("invalid semicolon separator in query").OK()
 		}
 		if key == "" {
 			continue
@@ -32,16 +31,14 @@ func ParseQuery(ctx *context.Context, vs *Values, query string) bool {
 		keyBuffer := ctx.Arena.PushByteArray(len(key))
 		n, ok := QueryDecode(keyBuffer, key)
 		if !ok {
-			ctx.NewError().S("invalid key")
-			return false
+			return ctx.Err.New().S("invalid key").OK()
 		}
 		key = bytes.AsString(keyBuffer[:n])
 
 		valueBuffer := ctx.Arena.PushByteArray(len(value))
 		n, ok = QueryDecode(valueBuffer, value)
 		if !ok {
-			ctx.NewError().S("invalid value")
-			return false
+			return ctx.Err.New().S("invalid value").OK()
 		}
 		value = bytes.AsString(valueBuffer[:n])
 

@@ -3,8 +3,7 @@ package http
 import "github.com/anton2920/gofa/context"
 
 func NewError(ctx *context.Context, status Status) bool {
-	ctx.NewErrorWithCode(int(status)).S(Status2String[status]).S(": ").S(Status2Reason[status]).Ln().S(ctx.OldError())
-	return false
+	return ctx.Err.NewWithCode(int(status)).S(Status2String[status]).S(": ").S(Status2Reason[status]).Ln().Old(&ctx.Err).OK()
 }
 
 func UnauthorizedError(ctx *context.Context) bool {

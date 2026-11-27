@@ -24,7 +24,7 @@ const Pipeline = 16
 func RequestHandler(ctx *context.Context, w *Response, r *Request, router Router) bool {
 	t := trace_.Begin("")
 
-	if ctx.OK() {
+	if ctx.Err.OK() {
 		switch r.Method {
 		case MethodGet:
 			if len(r.URL.RawQuery) > 0 {

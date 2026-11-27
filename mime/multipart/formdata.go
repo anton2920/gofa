@@ -12,16 +12,14 @@ func ParseFormData(ctx *context.Context, contentType string, vs *url.Values, fil
 	t := trace_.Begin("")
 
 	if !strings.StartsWith(contentType, "multipart/form-data") {
-		ctx.NewError().S("expected 'multipart/form-data' Content-Type, got ").Q(contentType)
 		trace_.End(t)
-		return false
+		return ctx.Err.New().S("expected 'multipart/form-data' Content-Type, got ").Q(contentType).OK()
 	}
 
 	key, boundary, ok := strings.Cut(contentType, "=")
 	if (!ok) || (len(key)-len("boundary") <= 0) || (key[len(key)-len("boundary"):] != "boundary") {
-		ctx.NewError().S("expected boundary in Content-Type, got '").S(key[len(key)-len("boundary"):]).S(":").S(boundary).S("'")
 		trace_.End(t)
-		return false
+		return ctx.Err.New().S("expected boundary in Content-Type, got '").S(key[len(key)-len("boundary"):]).S(":").S(boundary).S("'").OK()
 	}
 
 	form := bytes.AsString(body)
@@ -33,14 +31,12 @@ func ParseFormData(ctx *context.Context, contentType string, vs *url.Values, fil
 			break
 		}
 		if lineEnd == -1 {
-			ctx.NewError().S("expected new line after boundary")
 			trace_.End(t)
-			return false
+			return ctx.Err.New().S("expected new line after boundary").OK()
 		}
 		if strings.Trim(form[pos:pos+lineEnd], "-") != strings.Trim(boundary, "-") {
-			ctx.NewError().S("expected boundary got ").Q(form[pos : pos+lineEnd])
 			trace_.End(t)
-			return false
+			return ctx.Err.New().S("expected boundary got ").Q(form[pos : pos+lineEnd]).OK()
 		}
 		if form[pos+lineEnd-2:pos+lineEnd] == "--" {
 			break
@@ -54,9 +50,8 @@ func ParseFormData(ctx *context.Context, contentType string, vs *url.Values, fil
 		for {
 			lineEnd := strings.FindChar(form[pos:], '\r')
 			if lineEnd == -1 {
-				ctx.NewError().S("expected new line after header")
 				trace_.End(t)
-				return false
+				return ctx.Err.New().S("expected new line after header").OK()
 			} else if lineEnd == 0 {
 				pos += len("\r\n")
 				break
@@ -66,18 +61,16 @@ func ParseFormData(ctx *context.Context, contentType string, vs *url.Values, fil
 
 			key, value, ok := strings.Cut(header, ":")
 			if !ok {
-				ctx.NewError().S("invalid header")
 				trace_.End(t)
-				return false
+				return ctx.Err.New().S("invalid header").OK()
 			}
 			value = strings.TrimSpace(value)
 
 			switch key {
 			case "Content-Disposition":
 				if !strings.StartsWith(value, "form-data;") {
-					ctx.NewError().S("expected 'form-data', got ").Q(value)
 					trace_.End(t)
-					return false
+					return ctx.Err.New().S("expected 'form-data', got ").Q(value).OK()
 				}
 
 				leftover := value[len("form-data;"):]
@@ -86,16 +79,14 @@ func ParseFormData(ctx *context.Context, contentType string, vs *url.Values, fil
 
 					pair, leftover, _ = strings.Cut(leftover, ";")
 					if len(pair) == 0 {
-						ctx.NewError().S("expected header value, got nothing")
 						trace_.End(t)
-						return false
+						return ctx.Err.New().S("expected header value, got nothing").OK()
 					}
 
 					key, value, ok := strings.Cut(pair, "=")
 					if !ok {
-						ctx.NewError().S("expected key=value, got ").Q(pair)
 						trace_.End(t)
-						return false
+						return ctx.Err.New().S("expected key=value, got ").Q(pair).OK()
 					}
 					value = strings.Trim(value, `"`)
 
@@ -117,15 +108,13 @@ func ParseFormData(ctx *context.Context, contentType string, vs *url.Values, fil
 		/* Parsing value. */
 		nextBoundary := strings.FindSubstring(form[pos:], boundary)
 		if nextBoundary == -1 {
-			ctx.NewError().S("expected boundary after value")
 			trace_.End(t)
-			return false
+			return ctx.Err.New().S("expected boundary after value").OK()
 		}
 		lineEnd = strings.FindCharReverse(form[pos:pos+nextBoundary], '\r')
 		if lineEnd == -1 {
-			ctx.NewError().S("expected new line after value")
 			trace_.End(t)
-			return false
+			return ctx.Err.New().S("expected new line after value").OK()
 		}
 		value := form[pos : pos+lineEnd]
 		if len(name) > 0 {

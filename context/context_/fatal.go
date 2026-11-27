@@ -8,11 +8,11 @@ import (
 
 func Fatal(ctx *context.Context, msg string) {
 	ctx.Fmt.Reset().S(msg)
-	if len(ctx.Error()) > 0 {
-		ctx.Fmt.S(": ").S(ctx.Error())
-	}
-	if ctx.ErrorCode() > 0 {
-		ctx.Fmt.S(" (code=").D(ctx.ErrorCode()).S(")")
+	if !ctx.Err.OK() {
+		ctx.Fmt.S(": ").S(ctx.Err.Error())
+		if ctx.Err.ErrorCode() > 0 {
+			ctx.Fmt.S(" (code=").D(ctx.Err.ErrorCode()).S(")")
+		}
 	}
 	fmt_.Eprintln(ctx, &ctx.Fmt)
 	os.Exit(1)
