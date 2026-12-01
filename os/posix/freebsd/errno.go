@@ -1,6 +1,6 @@
 package freebsd
 
-import "github.com/anton2920/gofa/context"
+import "github.com/anton2920/gofa/errors"
 
 type Errno uintptr
 
@@ -257,9 +257,9 @@ func (errno Errno) String() string {
 	return "<UNKNOWN ERROR>"
 }
 
-func ReportPotentialError(ctx *context.Context, errno uintptr) bool {
+func ReportPotentialError(err *errors.Error, errno uintptr) bool {
 	if errno == 0 {
 		return true
 	}
-	return ctx.Err.NewWithCode(int(errno)).S(Errno(errno).String()).OK()
+	return err.NewWithCode(int(errno)).S(Errno(errno).String()).OK()
 }

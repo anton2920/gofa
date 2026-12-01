@@ -7,7 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/anton2920/gofa/bits"
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/os/posix/freebsd"
 )
 
@@ -56,12 +56,12 @@ func (e *Event) Error() uintptr {
 	return 0
 }
 
-func CreateNewEventQueue(ctx *context.Context) (Handle, bool) {
-	q, ok := freebsd.Kqueue(ctx)
+func CreateNewEventQueue(err *errors.Error) (Handle, bool) {
+	q, ok := freebsd.Kqueue(err)
 	return Handle(q), ok
 }
 
-func RegisterAndReturnPendingEventsFromQueue(ctx *context.Context, q Handle, chlist []Event, evlist []Event, t *SecondsWithNanoseconds) (int, bool) {
-	n, ok := freebsd.Kevent(ctx, int32(q), *(*[]freebsd.Kevent_t)(unsafe.Pointer(&chlist)), *(*[]freebsd.Kevent_t)(unsafe.Pointer(&evlist)), (*freebsd.Timespec)(unsafe.Pointer(t)))
+func RegisterAndReturnPendingEventsFromQueue(q Handle, chlist []Event, evlist []Event, t *SecondsWithNanoseconds, err *errors.Error) (int, bool) {
+	n, ok := freebsd.Kevent(int32(q), *(*[]freebsd.Kevent_t)(unsafe.Pointer(&chlist)), *(*[]freebsd.Kevent_t)(unsafe.Pointer(&evlist)), (*freebsd.Timespec)(unsafe.Pointer(t)), err)
 	return int(n), ok
 }

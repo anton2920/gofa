@@ -21,7 +21,7 @@ func BootstrapWithFourSizes(ctx *context.Context, arenaSize int, fmtSize int, lo
 	errSize = ints.AlignUpPow2(errSize, int(unsafe.Alignof(int(0))))
 
 	size := ints.AlignUpPow2(arenaSize+fmtSize+logSize+errSize, os.PageSize)
-	ptr, ok := os.AllocateVirtualMemory(ctx, size)
+	ptr, ok := os.AllocateVirtualMemory(size, &ctx.Err)
 	if !ok {
 		return ctx.Err.New().S("failed to allocate requested amount of virtual memory: ").Old(&ctx.Err).S(" (code=").OldCode(&ctx.Err).S(")").OK()
 	}
@@ -39,7 +39,7 @@ func BootstrapWithEvenlySplitSize(ctx *context.Context, size int) bool {
 	ctx.InitWithEvenlySplitByteSlice(stub[:])
 
 	size = ints.AlignUpPow2(size, os.PageSize)
-	ptr, ok := os.AllocateVirtualMemory(ctx, size)
+	ptr, ok := os.AllocateVirtualMemory(size, &ctx.Err)
 	if !ok {
 		return ctx.Err.New().S("failed to allocate requested amount of virtual memory: ").Old(&ctx.Err).S(" (code=").OldCode(&ctx.Err).S(")").OK()
 	}

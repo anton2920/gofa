@@ -7,7 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/anton2920/gofa/bits"
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/go/types"
 	"github.com/anton2920/gofa/ints"
 	"github.com/anton2920/gofa/os/posix/freebsd"
@@ -32,48 +32,59 @@ const (
 	VirtualMemoryIsPrivate = bits.Flags(freebsd.MAP_PRIVATE)
 )
 
-func AllocateVirtualMemory(ctx *context.Context, size int) (unsafe.Pointer, bool) {
-	return freebsd.Mmap(ctx, nil, uint(size), int32(AllocateForReading|AllocateForWriting), freebsd.MAP_ANON|freebsd.MAP_PRIVATE, -1, 0)
+func AllocateVirtualMemory(size int, err *errors.Error) (unsafe.Pointer, bool) {
+	return freebsd.Mmap(nil, uint(size), int32(AllocateForReading|AllocateForWriting), freebsd.MAP_ANON|freebsd.MAP_PRIVATE, -1, 0, err)
 }
 
-func AllocateFileBackedVirtualMemory(ctx *context.Context, size int, fd Handle) (unsafe.Pointer, bool) {
-	return freebsd.Mmap(ctx, nil, uint(size), int32(AllocateForReading|AllocateForWriting), freebsd.MAP_SHARED, int32(fd), 0)
+func AllocateFileBackedVirtualMemory(size int, fd Handle, err *errors.Error) (unsafe.Pointer, bool) {
+	return freebsd.Mmap(nil, uint(size), int32(AllocateForReading|AllocateForWriting), freebsd.MAP_SHARED, int32(fd), 0, err)
 }
 
-func DeallocateVirtualMemory(ctx *context.Context, addr unsafe.Pointer, size int) bool {
-	return freebsd.Munmap(ctx, addr, uint(size))
+func DeallocateVirtualMemory(addr unsafe.Pointer, size int, err *errors.Error) bool {
+	return freebsd.Munmap(addr, uint(size), err)
 }
 
-func CreateCircularMemoryMapping(ctx *context.Context, realSize int, virtualSize int) (unsafe.Pointer, bool) {
+func CreateCircularMemoryMapping(realSize int, virtualSize int, err *errors.Error) (unsafe.Pointer, bool) {
+	const check = 0xDEADBEEF
+
 	/* TODO(anton2920): enable mappings backed by large pages. */
 	realSize = ints.AlignUpPow2(realSize, PageSize)
 	virtualSize = ints.AlignUpPow2(virtualSize, PageSize)
 
 	/* NOTE(anton2920): first argument is SHM_ANON, cannot have that as a variable as Go's checkptr doesn't like it. */
-	fd, ok := freebsd.ShmOpen2(ctx, *(*string)(unsafe.Pointer(&types.StringHeader{Data: 1, Len: 8})), freebsd.O_RDWR, 0, 0, *(*string)(unsafe.Pointer(&types.StringHeader{Data: 0, Len: 0})))
+	fd, ok := freebsd.ShmOpen2(*(*string)(unsafe.Pointer(&types.StringHeader{Data: 1, Len: 8})), freebsd.O_RDWR, 0, 0, *(*string)(unsafe.Pointer(&types.StringHeader{Data: 0, Len: 0})), err)
 	if !ok {
 		return nil, false
 	}
 
-	if !freebsd.Ftruncate(ctx, fd, int64(realSize)) {
-		freebsd.Close(ctx, fd)
+	if !freebsd.Ftruncate(fd, int64(realSize), err) {
+		freebsd.Close(fd, err)
 		return nil, false
 	}
 
-	ptr, ok := freebsd.Mmap(ctx, nil, uint(virtualSize), freebsd.PROT_NONE, freebsd.MAP_PRIVATE|freebsd.MAP_ANON, -1, 0)
+	ptr, ok := freebsd.Mmap(nil, uint(virtualSize), freebsd.PROT_NONE, freebsd.MAP_PRIVATE|freebsd.MAP_ANON, -1, 0, err)
 	if !ok {
-		freebsd.Close(ctx, fd)
+		freebsd.Close(fd, err)
 		return nil, false
 	}
 
 	for i := 0; i < virtualSize; i += realSize {
-		if _, ok := freebsd.Mmap(ctx, pointers.Add(ptr, uintptr(i)), uint(realSize), freebsd.PROT_READ|freebsd.PROT_WRITE, freebsd.MAP_SHARED|freebsd.MAP_FIXED, fd, 0); !ok {
-			freebsd.Munmap(ctx, ptr, uint(virtualSize))
-			freebsd.Close(ctx, fd)
+		if _, ok := freebsd.Mmap(pointers.Add(ptr, uintptr(i)), uint(realSize), freebsd.PROT_READ|freebsd.PROT_WRITE, freebsd.MAP_SHARED|freebsd.MAP_FIXED, fd, 0, err); !ok {
+			freebsd.Munmap(ptr, uint(virtualSize), err)
+			freebsd.Close(fd, err)
 			return nil, false
 		}
 	}
 
-	freebsd.Close(ctx, fd)
+	*(*uint32)(ptr) = check
+	for i := 0; i < virtualSize; i += realSize {
+		if value := *(*uint32)(pointers.Add(ptr, uintptr(i))); value != check {
+			freebsd.Munmap(ptr, uint(virtualSize), err)
+			freebsd.Close(fd, err)
+			return nil, err.New().S("At offset ").D(i).S(" expected to read ").D(check).S(", but got ").D(int(value)).S(" instead").OK()
+		}
+	}
+
+	freebsd.Close(fd, err)
 	return ptr, true
 }

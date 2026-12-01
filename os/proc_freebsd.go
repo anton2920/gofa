@@ -4,7 +4,7 @@
 package os
 
 import (
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/os/posix/freebsd"
 )
 
@@ -33,11 +33,11 @@ func Exit(code int) {
 	freebsd.Exit(int32(code))
 }
 
-/* NOTE(anton2920): this is f**cking unsafe as hell! You may manage to get it working, but you better have 'os.Exit' at the end of your handler or pray that your program is not inside a 'Syscall[69]'. Also, may gods have mercy on your soul... */
+/* NOTE(anton2920): this is f**cking unsafe as hell! You may manage to get it working, but you better have 'os.Exit' at the end of your handler or pray that your program is not inside a '/Syscall[69]/'. Also, may gods have mercy on your soul... */
 //go:nosplit
 func AsSignalHandler(fn func(Signal)) SignalHandler
 
-func InstallSignalHandler(ctx *context.Context, s Signal, handler SignalHandler) bool {
+func InstallSignalHandler(s Signal, handler SignalHandler, err *errors.Error) bool {
 	act := freebsd.Sigaction_t{Handler: uintptr(handler)}
-	return freebsd.Sigaction(ctx, int32(s), &act, nil)
+	return freebsd.Sigaction(int32(s), &act, nil, err)
 }

@@ -4,7 +4,7 @@ import (
 	"unsafe"
 
 	"github.com/anton2920/gofa/bytes"
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/os"
 )
 
@@ -14,22 +14,15 @@ type CircularBuffer struct {
 	Tail   int
 }
 
-func (c *CircularBuffer) Init(ctx *context.Context, size int) bool {
+func (c *CircularBuffer) Init(size int, err *errors.Error) bool {
 	const value = 0xDEADBEEF
 
-	ptr, ok := os.CreateCircularMemoryMapping(ctx, size, 2*size)
+	ptr, ok := os.CreateCircularMemoryMapping(size, 2*size, err)
 	if !ok {
 		return false
 	}
+
 	c.Buffer = bytes.SliceFromUnsafePointer(ptr, 2*size)
-
-	*(*uint)(unsafe.Pointer(&c.Buffer[0])) = value
-	if *(*uint)(unsafe.Pointer(&c.Buffer[size])) != value {
-		c.Free(ctx)
-		return false
-	}
-	*(*uint)(unsafe.Pointer(&c.Buffer[0])) = 0
-
 	return true
 }
 
@@ -63,15 +56,13 @@ func (c *CircularBuffer) UnconsumedLen() int {
 }
 
 func (c *CircularBuffer) UnconsumedByteSlice() []byte {
-	//return *(*[]byte)(unsafe.Pointer(&types.SliceHeader{Data: uintptr(unsafe.Pointer(&c.Buffer[c.Head])), Len: c.UnconsumedLen(), Cap: c.UnconsumedLen()}))
 	return c.Buffer[c.Head : c.Head+c.UnconsumedLen()]
 }
 
 func (c *CircularBuffer) UnconsumedString() string {
-	//return *(*string)(unsafe.Pointer(&types.StringHeader{Data: uintptr(unsafe.Pointer(&c.Buffer[c.Head])), Len: c.UnconsumedLen()}))
 	return bytes.AsString(c.UnconsumedByteSlice())
 }
 
-func (c *CircularBuffer) Free(ctx *context.Context) bool {
-	return os.DeallocateVirtualMemory(ctx, unsafe.Pointer(&c.Buffer[0]), len(c.Buffer)*2)
+func (c *CircularBuffer) Free(err *errors.Error) bool {
+	return os.DeallocateVirtualMemory(unsafe.Pointer(&c.Buffer[0]), len(c.Buffer)*2, err)
 }

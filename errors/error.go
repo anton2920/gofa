@@ -80,7 +80,11 @@ func (err *Error) NewWithCode(code int) *Formatter {
 }
 
 func (err *Error) Wrap(msg string) bool {
-	return err.New().S(msg).S(": ").Old(err).OK()
+	return err.WrapWithCode(msg, 0)
+}
+
+func (err *Error) WrapWithCode(msg string, code int) bool {
+	return err.NewWithCode(code).S(msg).S(": ").Old(err).OK()
 }
 
 func (err *Error) Reset() *Error {

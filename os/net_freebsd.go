@@ -6,7 +6,7 @@ package os
 import (
 	"unsafe"
 
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/os/posix/freebsd"
 )
 
@@ -79,28 +79,28 @@ func (ia *InternetAddress) AsNetworkAddressPointer() *NetworkAddress {
 	return (*NetworkAddress)(unsafe.Pointer(ia))
 }
 
-func CreateNetworkSocket(ctx *context.Context, pf ProtocolFamily, typ SocketType, proto Protocol) (Handle, bool) {
-	s, ok := freebsd.Socket(ctx, int32(pf), int32(typ), int32(proto))
+func CreateNetworkSocket(pf ProtocolFamily, typ SocketType, proto Protocol, err *errors.Error) (Handle, bool) {
+	s, ok := freebsd.Socket(int32(pf), int32(typ), int32(proto), err)
 	return Handle(s), ok
 }
 
-func BindSocketToAddress(ctx *context.Context, s Handle, addr *NetworkAddress, addrLen uint32) bool {
-	return freebsd.Bind(ctx, int32(s), (*freebsd.Sockaddr)(unsafe.Pointer(addr)), addrLen)
+func BindSocketToAddress(s Handle, addr *NetworkAddress, addrLen uint32, err *errors.Error) bool {
+	return freebsd.Bind(int32(s), (*freebsd.Sockaddr)(unsafe.Pointer(addr)), addrLen, err)
 }
 
-func ListenForIncomingConnections(ctx *context.Context, s Handle, backlog int) bool {
-	return freebsd.Listen(ctx, int32(s), int32(backlog))
+func ListenForIncomingConnections(s Handle, backlog int, err *errors.Error) bool {
+	return freebsd.Listen(int32(s), int32(backlog), err)
 }
 
-func AcceptIncomingConnection(ctx *context.Context, s Handle, addr *NetworkAddress, addrLen *uint32) (Handle, bool) {
-	c, ok := freebsd.Accept(ctx, int32(s), (*freebsd.Sockaddr)(unsafe.Pointer(addr)), addrLen)
+func AcceptIncomingConnection(s Handle, addr *NetworkAddress, addrLen *uint32, err *errors.Error) (Handle, bool) {
+	c, ok := freebsd.Accept(int32(s), (*freebsd.Sockaddr)(unsafe.Pointer(addr)), addrLen, err)
 	return Handle(c), ok
 }
 
-func ConnectToAddress(ctx *context.Context, s Handle, addr *NetworkAddress, addrLen uint32) bool {
-	return freebsd.Connect(ctx, int32(s), (*freebsd.Sockaddr)(unsafe.Pointer(addr)), addrLen)
+func ConnectToAddress(s Handle, addr *NetworkAddress, addrLen uint32, err *errors.Error) bool {
+	return freebsd.Connect(int32(s), (*freebsd.Sockaddr)(unsafe.Pointer(addr)), addrLen, err)
 }
 
-func SetSocketOption(ctx *context.Context, s Handle, level SocketOptionLevel, name SocketOptionName, val unsafe.Pointer, valLen uint32) bool {
-	return freebsd.Setsockopt(ctx, int32(s), int32(level), int32(name), val, valLen)
+func SetSocketOption(s Handle, level SocketOptionLevel, name SocketOptionName, val unsafe.Pointer, valLen uint32, err *errors.Error) bool {
+	return freebsd.Setsockopt(int32(s), int32(level), int32(name), val, valLen, err)
 }

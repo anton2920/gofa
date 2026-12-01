@@ -1,31 +1,31 @@
 package fmt_
 
 import (
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/fmt"
 	"github.com/anton2920/gofa/os"
 )
 
-func Fprint(ctx *context.Context, h os.Handle, f *fmt.Formatter) (int, bool) {
-	return os.WriteToFile(ctx, h, f.Bytes())
+func Fprint(h os.Handle, f *fmt.Formatter, err *errors.Error) (int, bool) {
+	return os.WriteToFile(h, f.Bytes(), err)
 }
 
-func Fprintln(ctx *context.Context, h os.Handle, f *fmt.Formatter) (int, bool) {
-	return os.WriteToFile(ctx, h, f.Ln().Bytes())
+func Fprintln(h os.Handle, f *fmt.Formatter, err *errors.Error) (int, bool) {
+	return os.WriteToFile(h, f.Ln().Bytes(), err)
 }
 
-func Eprint(ctx *context.Context, f *fmt.Formatter) (int, bool) {
-	return Fprint(ctx, os.StandardErrorStream, f)
+func Eprint(f *fmt.Formatter, err *errors.Error) (int, bool) {
+	return Fprint(os.StandardErrorStream, f, err)
 }
 
-func Eprintln(ctx *context.Context, f *fmt.Formatter) (int, bool) {
-	return Fprintln(ctx, os.StandardErrorStream, f)
+func Eprintln(f *fmt.Formatter, err *errors.Error) (int, bool) {
+	return Fprintln(os.StandardErrorStream, f, err)
 }
 
-func Print(ctx *context.Context, f *fmt.Formatter) (int, bool) {
-	return Fprint(ctx, os.StandardOutputStream, f)
+func Print(f *fmt.Formatter, err *errors.Error) (int, bool) {
+	return Fprint(os.StandardOutputStream, f, err)
 }
 
-func Println(ctx *context.Context, f *fmt.Formatter) (int, bool) {
-	return Fprintln(ctx, os.StandardOutputStream, f)
+func Println(f *fmt.Formatter, err *errors.Error) (int, bool) {
+	return Fprintln(os.StandardOutputStream, f, err)
 }

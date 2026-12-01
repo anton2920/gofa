@@ -14,6 +14,6 @@ func Fatal(ctx *context.Context, msg string) {
 			ctx.Fmt.S(" (code=").D(ctx.Err.ErrorCode()).S(")")
 		}
 	}
-	fmt_.Eprintln(ctx, &ctx.Fmt)
+	fmt_.Eprintln(&ctx.Fmt, &ctx.Err)
 	os.Exit(1)
 }

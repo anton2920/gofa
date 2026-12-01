@@ -6,7 +6,7 @@ package freebsd
 import (
 	"unsafe"
 
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/strings"
 )
 
@@ -81,59 +81,59 @@ func RawSyscall6(trap, a1, a2, a3, a4, a5, a6 uintptr) (r1, r2, errno uintptr)
 func Syscall6(trap, a1, a2, a3, a4, a5, a6 uintptr) (r1, r2, errno uintptr)
 
 //go:nosplit
-func Accept(ctx *context.Context, s int32, addr *Sockaddr, addrlen *uint32) (int32, bool) {
+func Accept(s int32, addr *Sockaddr, addrlen *uint32, err *errors.Error) (int32, bool) {
 	r1, _, errno := Syscall(SYS_accept, uintptr(s), uintptr(unsafe.Pointer(addr)), uintptr(unsafe.Pointer(addrlen)))
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
-func Access(ctx *context.Context, path string, mode int32) bool {
+func Access(path string, mode int32, err *errors.Error) bool {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	_, _, errno := RawSyscall(SYS_access, uintptr(unsafe.Pointer(&buffer[0])), uintptr(mode), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func AioRead(ctx *context.Context, aiocb *Aiocb) bool {
+func AioRead(aiocb *Aiocb, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_aio_read, uintptr(unsafe.Pointer(aiocb)), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func AioReturn(ctx *context.Context, aiocb *Aiocb) (int, bool) {
+func AioReturn(aiocb *Aiocb, err *errors.Error) (int, bool) {
 	r1, _, errno := RawSyscall(SYS_aio_return, uintptr(unsafe.Pointer(aiocb)), 0, 0)
-	return int(r1), ReportPotentialError(ctx, errno)
+	return int(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func AioWrite(ctx *context.Context, aiocb *Aiocb) bool {
+func AioWrite(aiocb *Aiocb, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_aio_write, uintptr(unsafe.Pointer(aiocb)), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Bind(ctx *context.Context, s int32, addr *Sockaddr, addrlen uint32) bool {
+func Bind(s int32, addr *Sockaddr, addrlen uint32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_bind, uintptr(s), uintptr(unsafe.Pointer(addr)), uintptr(addrlen))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func ClockGettime(ctx *context.Context, clockID int32, tp *Timespec) bool {
+func ClockGettime(clockID int32, tp *Timespec, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_clock_gettime, uintptr(clockID), uintptr(unsafe.Pointer(tp)), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Close(ctx *context.Context, fd int32) bool {
+func Close(fd int32, err *errors.Error) bool {
 	_, _, errno := Syscall(SYS_close, uintptr(fd), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Connect(ctx *context.Context, s int32, name *Sockaddr, namelen uint32) bool {
+func Connect(s int32, name *Sockaddr, namelen uint32, err *errors.Error) bool {
 	_, _, errno := Syscall(SYS_connect, uintptr(s), uintptr(unsafe.Pointer(name)), uintptr(namelen))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
@@ -142,259 +142,259 @@ func Exit(status int32) {
 }
 
 //go:nosplit
-func Fcntl(ctx *context.Context, fd, cmd int32, arg int32) (int32, bool) {
+func Fcntl(fd, cmd int32, arg int32, err *errors.Error) (int32, bool) {
 	r1, _, errno := Syscall(SYS_fcntl, uintptr(fd), uintptr(cmd), uintptr(arg))
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
-func Fork(ctx *context.Context) (int32, bool) {
+func Fork(err *errors.Error) (int32, bool) {
 	r1, _, errno := RawSyscall(SYS_fork, 0, 0, 0)
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Fstat(ctx *context.Context, fd int32, sb *Stat_t) bool {
+func Fstat(fd int32, sb *Stat_t, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_fstat, uintptr(fd), uintptr(unsafe.Pointer(sb)), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Fsync(ctx *context.Context, fd int32) bool {
+func Fsync(fd int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_fsync, uintptr(fd), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Ftruncate(ctx *context.Context, fd int32, length int64) bool {
+func Ftruncate(fd int32, length int64, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_ftruncate, uintptr(fd), uintptr(length), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Ioctl(ctx *context.Context, fd int32, request uint, argp unsafe.Pointer) bool {
+func Ioctl(fd int32, request uint, argp unsafe.Pointer, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_ioctl, uintptr(fd), uintptr(request), uintptr(argp))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Getrandom(ctx *context.Context, buf []byte, flags uint32) (int64, bool) {
+func Getrandom(buf []byte, flags uint32, err *errors.Error) (int64, bool) {
 	r1, _, errno := Syscall(SYS_getrandom, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(flags))
-	return int64(r1), ReportPotentialError(ctx, errno)
+	return int64(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func JailRemove(ctx *context.Context, jid int32) bool {
+func JailRemove(jid int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_jail_remove, uintptr(jid), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func JailSet(ctx *context.Context, iovs []Iovec, flags int32) (int32, bool) {
+func JailSet(iovs []Iovec, flags int32, err *errors.Error) (int32, bool) {
 	jid, _, errno := RawSyscall(SYS_jail_set, uintptr(unsafe.Pointer(&iovs[0])), uintptr(len(iovs)), uintptr(flags))
-	return int32(jid), ReportPotentialError(ctx, errno)
+	return int32(jid), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Kevent(ctx *context.Context, kq int32, changelist []Kevent_t, eventlist []Kevent_t, timeout *Timespec) (int32, bool) {
+func Kevent(kq int32, changelist []Kevent_t, eventlist []Kevent_t, timeout *Timespec, err *errors.Error) (int32, bool) {
 	r1, _, errno := Syscall6(SYS_kevent, uintptr(kq), uintptr(*(*uintptr)(unsafe.Pointer(&changelist))), uintptr(len(changelist)), uintptr(*(*uintptr)(unsafe.Pointer(&eventlist))), uintptr(len(eventlist)), uintptr(unsafe.Pointer(timeout)))
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Kill(ctx *context.Context, pid int32, sig Signal) bool {
+func Kill(pid int32, sig Signal, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_kill, uintptr(pid), uintptr(sig), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Kqueue(ctx *context.Context) (int32, bool) {
+func Kqueue(err *errors.Error) (int32, bool) {
 	r1, _, errno := RawSyscall(SYS_kqueue, 0, 0, 0)
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Kqueuex(ctx *context.Context, flags uint32) (int32, bool) {
+func Kqueuex(flags uint32, err *errors.Error) (int32, bool) {
 	r1, _, errno := RawSyscall(SYS_kqueuex, uintptr(flags), 0, 0)
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Listen(ctx *context.Context, s int32, backlog int32) bool {
+func Listen(s int32, backlog int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_listen, uintptr(s), uintptr(backlog), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Lseek(ctx *context.Context, fd int32, offset int64, whence int32) (int64, bool) {
+func Lseek(fd int32, offset int64, whence int32, err *errors.Error) (int64, bool) {
 	r1, _, errno := RawSyscall(SYS_lseek, uintptr(fd), uintptr(offset), uintptr(whence))
-	return int64(r1), ReportPotentialError(ctx, errno)
+	return int64(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Madvise(ctx *context.Context, addr unsafe.Pointer, len uint, behav int32) bool {
+func Madvise(addr unsafe.Pointer, len uint, behav int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_madvise, uintptr(addr), uintptr(len), uintptr(behav))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
-func Mkdir(ctx *context.Context, path string, mode int16) bool {
+func Mkdir(path string, mode int16, err *errors.Error) bool {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	_, _, errno := RawSyscall(SYS_mkdir, uintptr(unsafe.Pointer(&buffer[0])), uintptr(mode), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Mmap(ctx *context.Context, addr unsafe.Pointer, len uint, prot int32, flags int32, fd int32, offset int64) (unsafe.Pointer, bool) {
+func Mmap(addr unsafe.Pointer, len uint, prot int32, flags int32, fd int32, offset int64, err *errors.Error) (unsafe.Pointer, bool) {
 	r1, _, errno := RawSyscall6(SYS_mmap, uintptr(addr), uintptr(len), uintptr(prot), uintptr(flags), uintptr(fd), uintptr(offset))
-	return unsafe.Pointer(r1), ReportPotentialError(ctx, errno)
+	return unsafe.Pointer(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Munmap(ctx *context.Context, addr unsafe.Pointer, len uint) bool {
+func Munmap(addr unsafe.Pointer, len uint, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_munmap, uintptr(addr), uintptr(len), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Mprotect(ctx *context.Context, addr unsafe.Pointer, len uint, prot int32) bool {
+func Mprotect(addr unsafe.Pointer, len uint, prot int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_mprotect, uintptr(addr), uintptr(len), uintptr(prot))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Nanosleep(ctx *context.Context, rqtp, rmtp *Timespec) bool {
+func Nanosleep(rqtp, rmtp *Timespec, err *errors.Error) bool {
 	_, _, errno := Syscall(SYS_nanosleep, uintptr(unsafe.Pointer(rqtp)), uintptr(unsafe.Pointer(rmtp)), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Nmount(ctx *context.Context, iovs []Iovec, flags int32) bool {
+func Nmount(iovs []Iovec, flags int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_nmount, uintptr(unsafe.Pointer(&iovs[0])), uintptr(len(iovs)), uintptr(flags))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
-func Open(ctx *context.Context, path string, flags int32, mode uint16) (int32, bool) {
+func Open(path string, flags int32, mode uint16, err *errors.Error) (int32, bool) {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	r1, _, errno := Syscall(SYS_open, uintptr(unsafe.Pointer(&buffer[0])), uintptr(flags), uintptr(mode))
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
-func OpenAt(ctx *context.Context, fd int32, path string, flags int32, mode uint16) (int32, bool) {
+func OpenAt(fd int32, path string, flags int32, mode uint16, err *errors.Error) (int32, bool) {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	r1, _, errno := Syscall6(SYS_openat, uintptr(fd), uintptr(unsafe.Pointer(&buffer[0])), uintptr(flags), uintptr(mode), 0, 0)
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Pread(ctx *context.Context, fd int32, buf []byte, offset int64) (int, bool) {
+func Pread(fd int32, buf []byte, offset int64, err *errors.Error) (int, bool) {
 	r1, _, errno := Syscall6(SYS_pread, uintptr(fd), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(offset), 0, 0)
-	return int(r1), ReportPotentialError(ctx, errno)
+	return int(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Pwrite(ctx *context.Context, fd int32, buf []byte, offset int64) (int, bool) {
+func Pwrite(fd int32, buf []byte, offset int64, err *errors.Error) (int, bool) {
 	r1, _, errno := Syscall6(SYS_pwrite, uintptr(fd), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(offset), 0, 0)
-	return int(r1), ReportPotentialError(ctx, errno)
+	return int(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func RctlAddRule(ctx *context.Context, rule []byte) bool {
+func RctlAddRule(rule []byte, err *errors.Error) bool {
 	_, _, errno := RawSyscall6(SYS_rctl_add_rule, uintptr(unsafe.Pointer(&rule[0])), uintptr(len(rule)), 0, 0, 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func RctlRemoveRule(ctx *context.Context, filter []byte) bool {
+func RctlRemoveRule(filter []byte, err *errors.Error) bool {
 	_, _, errno := RawSyscall6(SYS_rctl_remove_rule, uintptr(unsafe.Pointer(&filter[0])), uintptr(len(filter)), 0, 0, 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Read(ctx *context.Context, fd int32, buf []byte) (int, bool) {
+func Read(fd int32, buf []byte, err *errors.Error) (int, bool) {
 	r1, _, errno := Syscall(SYS_read, uintptr(fd), uintptr(*(*uintptr)(unsafe.Pointer(&buf))), uintptr(len(buf)))
-	return int(r1), ReportPotentialError(ctx, errno)
+	return int(r1), ReportPotentialError(err, errno)
 }
 
-func Rfork(ctx *context.Context, flags int32) (int32, bool) {
+func Rfork(flags int32, err *errors.Error) (int32, bool) {
 	r1, _, errno := RawSyscall(SYS_rfork, uintptr(flags), 0, 0)
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
-func Rmdir(ctx *context.Context, path string) bool {
+func Rmdir(path string, err *errors.Error) bool {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	_, _, errno := RawSyscall(SYS_rmdir, uintptr(unsafe.Pointer(&buffer[0])), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Setsockopt(ctx *context.Context, s, level, optname int32, optval unsafe.Pointer, optlen uint32) bool {
+func Setsockopt(s, level, optname int32, optval unsafe.Pointer, optlen uint32, err *errors.Error) bool {
 	_, _, errno := RawSyscall6(SYS_setsockopt, uintptr(s), uintptr(level), uintptr(optname), uintptr(optval), uintptr(optlen), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Sigaction(ctx *context.Context, sig int32, act *Sigaction_t, oact *Sigaction_t) bool {
+func Sigaction(sig int32, act *Sigaction_t, oact *Sigaction_t, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_sigaction, uintptr(sig), uintptr(unsafe.Pointer(act)), uintptr(unsafe.Pointer(oact)))
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func ShmOpen2(ctx *context.Context, path string, flags int32, mode uint16, shmflags int32, name string) (int32, bool) {
+func ShmOpen2(path string, flags int32, mode uint16, shmflags int32, name string, err *errors.Error) (int32, bool) {
 	r1, _, errno := RawSyscall6(SYS_shm_open2, uintptr(unsafe.Pointer(strings.Data(path))), uintptr(flags), uintptr(mode), uintptr(shmflags), uintptr(unsafe.Pointer(strings.Data(name))), 0)
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Shutdown(ctx *context.Context, s int32, how int32) bool {
+func Shutdown(s int32, how int32, err *errors.Error) bool {
 	_, _, errno := RawSyscall(SYS_shutdown, uintptr(s), uintptr(how), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Socket(ctx *context.Context, domain int32, typ int32, protocol int32) (int32, bool) {
+func Socket(domain int32, typ int32, protocol int32, err *errors.Error) (int32, bool) {
 	r1, _, errno := RawSyscall(SYS_socket, uintptr(domain), uintptr(typ), uintptr(protocol))
-	return int32(r1), ReportPotentialError(ctx, errno)
+	return int32(r1), ReportPotentialError(err, errno)
 }
 
-func Stat(ctx *context.Context, path string, sb *Stat_t) bool {
+func Stat(path string, sb *Stat_t, err *errors.Error) bool {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	_, _, errno := RawSyscall(SYS_stat, uintptr(unsafe.Pointer(&buffer[0])), uintptr(unsafe.Pointer(sb)), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
-func Unlink(ctx *context.Context, path string) bool {
+func Unlink(path string, err *errors.Error) bool {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	_, _, errno := RawSyscall(SYS_unlink, uintptr(unsafe.Pointer(&buffer[0])), 0, 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
-func Unmount(ctx *context.Context, path string, flags int32) bool {
+func Unmount(path string, flags int32, err *errors.Error) bool {
 	buffer := make([]byte, PATH_MAX+1)
 	copy(buffer[:PATH_MAX], path)
 
 	_, _, errno := RawSyscall(SYS_unmount, uintptr(unsafe.Pointer(&buffer[0])), uintptr(flags), 0)
-	return ReportPotentialError(ctx, errno)
+	return ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Write(ctx *context.Context, fd int32, buf []byte) (int, bool) {
+func Write(fd int32, buf []byte, err *errors.Error) (int, bool) {
 	r1, _, errno := Syscall(SYS_write, uintptr(fd), uintptr(*(*uintptr)(unsafe.Pointer(&buf))), uintptr(len(buf)))
-	return int(r1), ReportPotentialError(ctx, errno)
+	return int(r1), ReportPotentialError(err, errno)
 }
 
 //go:nosplit
-func Writev(ctx *context.Context, fd int32, iov []Iovec) (int, bool) {
+func Writev(fd int32, iov []Iovec, err *errors.Error) (int, bool) {
 	r1, _, errno := Syscall(SYS_writev, uintptr(fd), uintptr(*(*uintptr)(unsafe.Pointer(&iov))), uintptr(len(iov)))
-	return int(r1), ReportPotentialError(ctx, errno)
+	return int(r1), ReportPotentialError(err, errno)
 }

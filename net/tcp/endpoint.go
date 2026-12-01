@@ -1,13 +1,13 @@
 package tcp
 
 import (
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/ints"
 	"github.com/anton2920/gofa/slices"
 	"github.com/anton2920/gofa/strings"
 )
 
-func atoi(ctx *context.Context, s string) (int, bool) {
+func atoi(s string, err *errors.Error) (int, bool) {
 	var n, i int
 
 	sign := 1
@@ -18,7 +18,7 @@ func atoi(ctx *context.Context, s string) (int, bool) {
 
 	for ; i < len(s); i++ {
 		if (s[i] < '0') || (s[i] > '9') {
-			return 0, ctx.Err.New().S("expected digit, got ").Q(s[i : i+1]).OK()
+			return 0, err.New().S("expected digit, got ").Q(s[i : i+1]).OK()
 		}
 		n = n*10 + int(s[i]-'0')
 	}
@@ -26,17 +26,17 @@ func atoi(ctx *context.Context, s string) (int, bool) {
 	return sign * n, true
 }
 
-func ParseEndpoint(ctx *context.Context, endpoint string) (uint32, uint16, bool) {
+func ParseEndpoint(endpoint string, err *errors.Error) (uint32, uint16, bool) {
 	var addr uint32
 
 	colon := strings.FindChar(endpoint, ':')
 	if colon == -1 {
-		return 0, 0, ctx.Err.New().S("no port specified").OK()
+		return 0, 0, err.New().S("no port specified").OK()
 	}
 
-	part, ok := atoi(ctx, endpoint[colon+1:])
+	part, ok := atoi(endpoint[colon+1:], err)
 	if !ok {
-		return 0, 0, ctx.Err.New().S("failed to parse port value: ").Old(&ctx.Err).OK()
+		return 0, 0, err.New().S("failed to parse port value: ").Old(err).OK()
 	}
 	port := ints.SwapBytesInWord(uint16(part))
 
@@ -45,38 +45,38 @@ func ParseEndpoint(ctx *context.Context, endpoint string) (uint32, uint16, bool)
 	if dot == -1 {
 		return 0, port, true
 	}
-	part, ok = atoi(ctx, endpoint[:dot])
+	part, ok = atoi(endpoint[:dot], err)
 	if !ok {
-		return 0, 0, ctx.Err.New().S("failed to parse first endpoint octet: ").Old(&ctx.Err).OK()
+		return 0, 0, err.New().S("failed to parse first endpoint octet: ").Old(err).OK()
 	}
 	addr |= uint32(part)
 
 	endpoint = endpoint[dot+1:]
 	dot = strings.FindChar(endpoint, '.')
 	if dot == -1 {
-		return 0, 0, ctx.Err.New().S("expected second endpoint octet, found nothing").OK()
+		return 0, 0, err.New().S("expected second endpoint octet, found nothing").OK()
 	}
-	part, ok = atoi(ctx, endpoint[:dot])
+	part, ok = atoi(endpoint[:dot], err)
 	if !ok {
-		return 0, 0, ctx.Err.New().S("failed to parse second endpoint octet: ").Old(&ctx.Err).OK()
+		return 0, 0, err.New().S("failed to parse second endpoint octet: ").Old(err).OK()
 	}
 	addr |= uint32(part) << 8
 
 	endpoint = endpoint[dot+1:]
 	dot = strings.FindChar(endpoint, '.')
 	if dot == -1 {
-		return 0, 0, ctx.Err.New().S("expected third endpoint octet, found nothing").OK()
+		return 0, 0, err.New().S("expected third endpoint octet, found nothing").OK()
 	}
-	part, ok = atoi(ctx, endpoint[:dot])
+	part, ok = atoi(endpoint[:dot], err)
 	if !ok {
-		return 0, 0, ctx.Err.New().S("failed to parse third endpoint octet: ").Old(&ctx.Err).OK()
+		return 0, 0, err.New().S("failed to parse third endpoint octet: ").Old(err).OK()
 	}
 	addr |= uint32(part) << 16
 
 	endpoint = endpoint[dot+1:]
-	part, ok = atoi(ctx, endpoint)
+	part, ok = atoi(endpoint, err)
 	if !ok {
-		return 0, 0, ctx.Err.New().S("failed to parse fourth endpoint octet: ").Old(&ctx.Err).OK()
+		return 0, 0, err.New().S("failed to parse fourth endpoint octet: ").Old(err).OK()
 	}
 	addr |= uint32(part) << 24
 

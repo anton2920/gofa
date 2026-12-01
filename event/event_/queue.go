@@ -4,8 +4,8 @@ import (
 	"unsafe"
 
 	"github.com/anton2920/gofa/bits"
-	"github.com/anton2920/gofa/context"
 	"github.com/anton2920/gofa/cpu"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/event"
 	"github.com/anton2920/gofa/os"
 	"github.com/anton2920/gofa/time"
@@ -20,8 +20,8 @@ type Queue struct {
 	tail   int
 }
 
-func (q *Queue) Init(ctx *context.Context) bool {
-	kq, ok := os.CreateNewEventQueue(ctx)
+func (q *Queue) Init(err *errors.Error) bool {
+	kq, ok := os.CreateNewEventQueue(err)
 	if !ok {
 		return false
 	}
@@ -30,7 +30,7 @@ func (q *Queue) Init(ctx *context.Context) bool {
 	return true
 }
 
-func (q *Queue) AddFile(ctx *context.Context, fd os.Handle, request bits.Flags, trigger bits.Flags, userData unsafe.Pointer) bool {
+func (q *Queue) AddFile(fd os.Handle, request bits.Flags, trigger bits.Flags, userData unsafe.Pointer, err *errors.Error) bool {
 	var flags bits.Flags16
 	if trigger.Have(event.TriggerEdge) {
 		flags |= os.EventQueueActionResetStateAfterRetrieval
@@ -44,10 +44,10 @@ func (q *Queue) AddFile(ctx *context.Context, fd os.Handle, request bits.Flags, 
 		events = append(events, os.Event{Identifier: uintptr(fd), EventType: os.EventTypeWrite, ActionFlags: os.EventQueueActionAdd | flags, UserData: userData})
 	}
 
-	return os.RegisterEventsWithQueue(ctx, q.KernelQueue, events)
+	return os.RegisterEventsWithQueue(q.KernelQueue, events, err)
 }
 
-func (q *Queue) AddSignals(ctx *context.Context, sigs ...os.Signal) bool {
+func (q *Queue) AddSignals(sigs []os.Signal, err *errors.Error) bool {
 	events := make([]os.Event, 0, 64)
 
 	for len(sigs) > 0 {
@@ -59,7 +59,7 @@ func (q *Queue) AddSignals(ctx *context.Context, sigs ...os.Signal) bool {
 			i++
 		}
 
-		if !os.RegisterEventsWithQueue(ctx, q.KernelQueue, events) {
+		if !os.RegisterEventsWithQueue(q.KernelQueue, events, err) {
 			return false
 		}
 
@@ -69,22 +69,22 @@ func (q *Queue) AddSignals(ctx *context.Context, sigs ...os.Signal) bool {
 	return true
 }
 
-func (q *Queue) AddAndIgnoreSignals(ctx *context.Context, sigs ...os.Signal) bool {
+func (q *Queue) AddAndIgnoreSignals(sigs []os.Signal, err *errors.Error) bool {
 	for i := 0; i < len(sigs); i++ {
-		if !os.InstallSignalHandler(ctx, sigs[i], os.IgnoreSignalHandler) {
+		if !os.InstallSignalHandler(sigs[i], os.IgnoreSignalHandler, err) {
 			return false
 		}
 	}
 
-	if !q.AddSignals(ctx, sigs...) {
+	if !q.AddSignals(sigs, err) {
 		return false
 	}
 
 	return true
 }
 
-func (q *Queue) AddAndIgnoreTerminationSignals(ctx *context.Context) bool {
-	return q.AddAndIgnoreSignals(ctx, os.SignalHangup, os.SignalInterrupt, os.SignalTerminate)
+func (q *Queue) AddAndIgnoreTerminationSignals(err *errors.Error) bool {
+	return q.AddAndIgnoreSignals([]os.Signal{os.SignalHangup, os.SignalInterrupt, os.SignalTerminate}, err)
 }
 
 func units2flags(units int) bits.Flags32 {
@@ -101,25 +101,25 @@ func units2flags(units int) bits.Flags32 {
 	return 0
 }
 
-func (q *Queue) AddTimer(ctx *context.Context, id uintptr, quantity int, units int, userData unsafe.Pointer) bool {
+func (q *Queue) AddTimer(id uintptr, quantity int, units int, userData unsafe.Pointer, err *errors.Error) bool {
 	var events [1]os.Event
 	events[0] = os.Event{Identifier: id, EventData: int64(quantity), EventType: os.EventTypeTimer, ActionFlags: os.EventQueueActionAdd | os.EventQueueActionShootOnce, EventFlags: units2flags(units), UserData: userData}
-	return os.RegisterEventsWithQueue(ctx, q.KernelQueue, events[:])
+	return os.RegisterEventsWithQueue(q.KernelQueue, events[:], err)
 }
 
-func (q *Queue) AddPeriodicTimer(ctx *context.Context, id uintptr, quantity int, units int, userData unsafe.Pointer) bool {
+func (q *Queue) AddPeriodicTimer(id uintptr, quantity int, units int, userData unsafe.Pointer, err *errors.Error) bool {
 	var events [1]os.Event
 	events[0] = os.Event{Identifier: id, EventData: int64(quantity), EventType: os.EventTypeTimer, ActionFlags: os.EventQueueActionAdd, EventFlags: units2flags(units), UserData: userData}
-	return os.RegisterEventsWithQueue(ctx, q.KernelQueue, events[:])
+	return os.RegisterEventsWithQueue(q.KernelQueue, events[:], err)
 }
 
-func (q *Queue) AddTimerAt(ctx *context.Context, id uintptr, at int, units int, userData unsafe.Pointer) bool {
+func (q *Queue) AddTimerAt(id uintptr, at int, units int, userData unsafe.Pointer, err *errors.Error) bool {
 	var events [1]os.Event
 	events[0] = os.Event{Identifier: id, EventData: int64(at), EventType: os.EventTypeTimer, ActionFlags: os.EventQueueActionAdd | os.EventQueueActionResetStateAfterRetrieval, EventFlags: units2flags(units) | os.EventNoteAbsoluteTime, UserData: userData}
-	return os.RegisterEventsWithQueue(ctx, q.KernelQueue, events[:])
+	return os.RegisterEventsWithQueue(q.KernelQueue, events[:], err)
 }
 
-func (q *Queue) AddFileAndTimer(ctx *context.Context, fd os.Handle, request bits.Flags, trigger bits.Flags, quantity int, units int, userData unsafe.Pointer) bool {
+func (q *Queue) AddFileAndTimer(fd os.Handle, request bits.Flags, trigger bits.Flags, quantity int, units int, userData unsafe.Pointer, err *errors.Error) bool {
 	var flags bits.Flags16
 	if trigger.Have(event.TriggerEdge) {
 		flags |= os.EventQueueActionResetStateAfterRetrieval
@@ -137,20 +137,20 @@ func (q *Queue) AddFileAndTimer(ctx *context.Context, fd os.Handle, request bits
 	}
 	events = append(events, os.Event{Identifier: uintptr(fd), EventData: int64(quantity), EventType: os.EventTypeTimer, ActionFlags: os.EventQueueActionAdd | flags, EventFlags: units2flags(units), UserData: userData})
 
-	return os.RegisterEventsWithQueue(ctx, q.KernelQueue, events)
+	return os.RegisterEventsWithQueue(q.KernelQueue, events, err)
 }
 
-func (q *Queue) DelTimer(ctx *context.Context, id uintptr) bool {
+func (q *Queue) DelTimer(id uintptr, err *errors.Error) bool {
 	var events [1]os.Event
 	events[0] = os.Event{Identifier: id, EventType: os.EventTypeTimer, ActionFlags: os.EventQueueActionDelete}
-	return os.RegisterEventsWithQueue(ctx, q.KernelQueue, events[:])
+	return os.RegisterEventsWithQueue(q.KernelQueue, events[:], err)
 }
 
-func (q *Queue) Close(ctx *context.Context) bool {
-	return os.CloseHandle(ctx, q.KernelQueue)
+func (q *Queue) Close(err *errors.Error) bool {
+	return os.CloseHandle(q.KernelQueue, err)
 }
 
-func (q *Queue) GetEvents(ctx *context.Context, events []os.Event) (int, bool) {
+func (q *Queue) GetEvents(events []os.Event, err *errors.Error) (int, bool) {
 	if q.head < q.tail {
 		n := copy(events, q.events[q.head:q.tail])
 		q.head += n
@@ -160,11 +160,11 @@ func (q *Queue) GetEvents(ctx *context.Context, events []os.Event) (int, bool) {
 		}
 		return n, true
 	}
-	return os.ReturnPendingEventsFromQueue(ctx, q.KernelQueue, events, nil)
+	return os.ReturnPendingEventsFromQueue(q.KernelQueue, events, nil, err)
 }
 
-func (q *Queue) requestNewEvents(ctx *context.Context, t *os.SecondsWithNanoseconds) bool {
-	n, ok := os.ReturnPendingEventsFromQueue(ctx, q.KernelQueue, q.events[:], t)
+func (q *Queue) requestNewEvents(t *os.SecondsWithNanoseconds, err *errors.Error) bool {
+	n, ok := os.ReturnPendingEventsFromQueue(q.KernelQueue, q.events[:], t, err)
 	if !ok {
 		return false
 	}
@@ -173,20 +173,20 @@ func (q *Queue) requestNewEvents(ctx *context.Context, t *os.SecondsWithNanoseco
 	return true
 }
 
-func (q *Queue) HasEvents(ctx *context.Context) bool {
+func (q *Queue) HasEvents(err *errors.Error) bool {
 	if q.head < q.tail {
 		return true
 	}
 
 	var t os.SecondsWithNanoseconds
-	if !q.requestNewEvents(ctx, &t) {
+	if !q.requestNewEvents(&t, err) {
 		return false
 	}
 
 	return q.tail > 0
 }
 
-func (q *Queue) SyncFPS(ctx *context.Context, fps int) {
+func (q *Queue) SyncFPS(fps int, err *errors.Error) {
 	now := cpu.ReadPerformanceCounter()
 	durationBetweenPauses := now - q.LastSync
 	targetRate := int64(float64(time.Second/time.Millisecond) / float64(fps) * float64(time.Millisecond))
@@ -195,7 +195,7 @@ func (q *Queue) SyncFPS(ctx *context.Context, fps int) {
 	if duration > 0 {
 		if q.head >= q.tail {
 			t := os.SecondsWithNanoseconds{Seconds: int(duration / time.Second), Nanoseconds: int(duration % time.Second)}
-			q.requestNewEvents(ctx, &t)
+			q.requestNewEvents(&t, err)
 		}
 		now = cpu.ReadPerformanceCounter()
 	}

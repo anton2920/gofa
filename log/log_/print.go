@@ -1,7 +1,6 @@
 package log_
 
 import (
-	"github.com/anton2920/gofa/context"
 	"github.com/anton2920/gofa/log"
 	"github.com/anton2920/gofa/os"
 )
@@ -14,7 +13,7 @@ func Println(f *log.Formatter) {
 		if f.CurrentLevel > log.LevelWarn {
 			h = os.StandardErrorStream
 		}
-		os.WriteToFile(&context.Context{}, h, f.Fmt.Ln().Bytes())
+		os.WriteToFile(h, f.Fmt.Ln().Bytes(), nil)
 		switch f.CurrentLevel {
 		case log.LevelFatal:
 			os.Exit(1)

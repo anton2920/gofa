@@ -3,14 +3,14 @@ package net_
 import (
 	"unsafe"
 
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/net/tcp"
 	"github.com/anton2920/gofa/os"
 )
 
 var protoNotSupportedMsg interface{} = "protocol is not supported"
 
-func Listen(ctx *context.Context, proto string, endpoint string) (os.Handle, bool) {
+func Listen(proto string, endpoint string, err *errors.Error) (os.Handle, bool) {
 	var addrBuf [unsafe.Sizeof(os.NetworkAddress{})]byte
 	var pf os.ProtocolFamily
 	var typ os.SocketType
@@ -22,7 +22,7 @@ func Listen(ctx *context.Context, proto string, endpoint string) (os.Handle, boo
 		pf = os.ProtocolFamilyInternet
 		typ = os.SocketTypeStream
 
-		addr, port, ok := tcp.ParseEndpoint(ctx, endpoint)
+		addr, port, ok := tcp.ParseEndpoint(endpoint, err)
 		if !ok {
 			return -1, false
 		}
@@ -37,32 +37,32 @@ func Listen(ctx *context.Context, proto string, endpoint string) (os.Handle, boo
 		Panic(protoNotSupportedMsg)
 	}
 
-	s, ok := os.CreateNetworkSocket(ctx, pf, typ, prot)
+	s, ok := os.CreateNetworkSocket(pf, typ, prot, err)
 	if !ok {
 		return -1, false
 	}
 
 	if pf == os.ProtocolFamilyInternet {
-		if !os.SetSocketBooleanOption(ctx, s, os.SocketOptionReuseLocalAddressAndPortWithLoadBalancing, true) {
-			os.CloseHandle(ctx, s)
+		if !os.SetSocketBooleanOption(s, os.SocketOptionReuseLocalAddressAndPortWithLoadBalancing, true, err) {
+			os.CloseHandle(s, err)
 			return -1, false
 		}
 		if typ == os.SocketTypeStream {
-			if !os.SetSocketBooleanOption(ctx, s, os.SocketOptionTCPNoDelay, true) {
-				os.CloseHandle(ctx, s)
+			if !os.SetSocketBooleanOption(s, os.SocketOptionTCPNoDelay, true, err) {
+				os.CloseHandle(s, err)
 				return -1, false
 			}
 		}
 	}
 
 	paddr := (*os.NetworkAddress)(unsafe.Pointer(&addrBuf))
-	if !os.BindSocketToAddress(ctx, s, paddr, addrLen) {
-		os.CloseHandle(ctx, s)
+	if !os.BindSocketToAddress(s, paddr, addrLen, err) {
+		os.CloseHandle(s, err)
 		return -1, false
 	}
 
-	if !os.ListenForIncomingConnections(ctx, s, 128) {
-		os.CloseHandle(ctx, s)
+	if !os.ListenForIncomingConnections(s, 128, err) {
+		os.CloseHandle(s, err)
 		return -1, false
 	}
 

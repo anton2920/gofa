@@ -1,14 +1,14 @@
 package fmt_
 
 import (
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/fmt"
 	"github.com/anton2920/gofa/os"
 )
 
-func Fscan(ctx *context.Context, f os.Handle, s *fmt.Scanner) *fmt.Scanner {
+func Fscan(f os.Handle, s *fmt.Scanner, err *errors.Error) *fmt.Scanner {
 	s.Reset()
-	n, ok := os.ReadFromFile(ctx, f, s.Buffer[s.Pos:])
+	n, ok := os.ReadFromFile(f, s.Buffer[s.Pos:], err)
 	if !ok {
 		n = 0
 	}
@@ -16,6 +16,6 @@ func Fscan(ctx *context.Context, f os.Handle, s *fmt.Scanner) *fmt.Scanner {
 	return s
 }
 
-func Scan(ctx *context.Context, s *fmt.Scanner) *fmt.Scanner {
-	return Fscan(ctx, os.StandardInputStream, s)
+func Scan(s *fmt.Scanner, err *errors.Error) *fmt.Scanner {
+	return Fscan(os.StandardInputStream, s, err)
 }

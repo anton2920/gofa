@@ -2,9 +2,9 @@ package os
 
 import (
 	"github.com/anton2920/gofa/bits"
-	"github.com/anton2920/gofa/context"
+	"github.com/anton2920/gofa/errors"
 )
 
-func OpenFile(ctx *context.Context, path string, rw bits.Flags) (Handle, bool) {
-	return OpenOrCreateFile(ctx, path, rw, 0, 0)
+func Open(path string, rw bits.Flags, err *errors.Error) (Handle, bool) {
+	return OpenOrCreateFile(path, rw, 0, 0, err)
 }
