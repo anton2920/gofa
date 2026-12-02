@@ -4,16 +4,19 @@ import (
 	"unsafe"
 
 	"github.com/anton2920/gofa/bytes"
+	"github.com/anton2920/gofa/debug/debug_"
 	"github.com/anton2920/gofa/errors"
 	"github.com/anton2920/gofa/ints"
 	"github.com/anton2920/gofa/os"
+	"github.com/anton2920/gofa/pointers"
 )
 
-/* TODO(anton2920): rebuild without []byte in the structure. */
 type CircularBuffer struct {
-	Buffer []byte
-	Head   int
-	Tail   int
+	Base unsafe.Pointer
+	Size int
+
+	Head uintptr
+	Tail uintptr
 }
 
 func (c *CircularBuffer) Init(size int, err *errors.Error) bool {
@@ -24,28 +27,37 @@ func (c *CircularBuffer) Init(size int, err *errors.Error) bool {
 		return false
 	}
 
-	c.Buffer = bytes.SliceFromUnsafePointer(ptr, 2*size)
+	c.Base = ptr
+	c.Size = size
+
+	c.Reset()
 	return true
 }
 
 func (c *CircularBuffer) Consume(n int) {
-	c.Head += n
-	if c.Head > len(c.Buffer)/2 {
-		c.Head -= len(c.Buffer) / 2
-		c.Tail -= len(c.Buffer) / 2
+	debug_.Assert(n >= 0, "trying to consume a negative value of bytes")
+	debug_.Assert(n <= c.UnconsumedLen(), "trying to consume more than ring currently holds")
+
+	c.Head += uintptr(n)
+	if c.Head >= uintptr(c.Size) {
+		c.Head -= uintptr(c.Size)
+		c.Tail -= uintptr(c.Size)
 	}
 }
 
 func (c *CircularBuffer) Produce(n int) {
-	c.Tail += n
+	debug_.Assert(n >= 0, "trying to produce a negative value of bytes")
+	debug_.Assert(n <= c.RemainingSpace(), "trying to produce more than ring can hold")
+
+	c.Tail += uintptr(n)
 }
 
 func (c *CircularBuffer) RemainingByteSlice() []byte {
-	return c.Buffer[c.Tail : c.Head+len(c.Buffer)/2]
+	return bytes.SliceFromUnsafePointer(pointers.Add(c.Base, c.Tail), c.RemainingSpace())
 }
 
 func (c *CircularBuffer) RemainingSpace() int {
-	return (len(c.Buffer) / 2) - (c.Tail - c.Head)
+	return c.Size - c.UnconsumedLen()
 }
 
 func (c *CircularBuffer) Reset() {
@@ -54,11 +66,11 @@ func (c *CircularBuffer) Reset() {
 }
 
 func (c *CircularBuffer) UnconsumedLen() int {
-	return c.Tail - c.Head
+	return int(c.Tail - c.Head)
 }
 
 func (c *CircularBuffer) UnconsumedByteSlice() []byte {
-	return c.Buffer[c.Head : c.Head+c.UnconsumedLen()]
+	return bytes.SliceFromUnsafePointer(pointers.Add(c.Base, c.Head), c.UnconsumedLen())
 }
 
 func (c *CircularBuffer) UnconsumedString() string {
@@ -66,5 +78,6 @@ func (c *CircularBuffer) UnconsumedString() string {
 }
 
 func (c *CircularBuffer) Free(err *errors.Error) bool {
-	return os.DeallocateVirtualMemory(unsafe.Pointer(&c.Buffer[0]), len(c.Buffer), err)
+	c.Reset()
+	return os.DeallocateVirtualMemory(c.Base, c.Size*2, err)
 }
