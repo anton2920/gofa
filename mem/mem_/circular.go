@@ -5,9 +5,11 @@ import (
 
 	"github.com/anton2920/gofa/bytes"
 	"github.com/anton2920/gofa/errors"
+	"github.com/anton2920/gofa/ints"
 	"github.com/anton2920/gofa/os"
 )
 
+/* TODO(anton2920): rebuild without []byte in the structure. */
 type CircularBuffer struct {
 	Buffer []byte
 	Head   int
@@ -15,7 +17,7 @@ type CircularBuffer struct {
 }
 
 func (c *CircularBuffer) Init(size int, err *errors.Error) bool {
-	const value = 0xDEADBEEF
+	size = ints.AlignUpPow2(size, os.PageSize)
 
 	ptr, ok := os.CreateCircularMemoryMapping(size, 2*size, err)
 	if !ok {
@@ -64,5 +66,5 @@ func (c *CircularBuffer) UnconsumedString() string {
 }
 
 func (c *CircularBuffer) Free(err *errors.Error) bool {
-	return os.DeallocateVirtualMemory(unsafe.Pointer(&c.Buffer[0]), len(c.Buffer)*2, err)
+	return os.DeallocateVirtualMemory(unsafe.Pointer(&c.Buffer[0]), len(c.Buffer), err)
 }
