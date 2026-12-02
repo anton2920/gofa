@@ -5,6 +5,7 @@ package cpu
 
 import "github.com/anton2920/gofa/cpu/intel"
 
+/* TODO(anton2920): introduce pauses between retries. */
 const RandomRetryLimit = 10
 
 func ReadRandomUint16() (uint16, bool) {
