@@ -33,7 +33,13 @@ const (
 )
 
 func AllocateVirtualMemory(size int, err *errors.Error) (unsafe.Pointer, bool) {
+	size = ints.AlignUpPow2(size, PageSize)
 	return freebsd.Mmap(nil, uint(size), int32(AllocateForReading|AllocateForWriting), freebsd.MAP_ANON|freebsd.MAP_PRIVATE, -1, 0, err)
+}
+
+func AllocateSharedVirtualMemory(size int, err *errors.Error) (unsafe.Pointer, bool) {
+	size = ints.AlignUpPow2(size, PageSize)
+	return freebsd.Mmap(nil, uint(size), int32(AllocateForReading|AllocateForWriting), freebsd.MAP_ANON|freebsd.MAP_SHARED, -1, 0, err)
 }
 
 func AllocateFileBackedVirtualMemory(size int, fd Handle, err *errors.Error) (unsafe.Pointer, bool) {
@@ -46,6 +52,10 @@ func DeallocateVirtualMemory(addr unsafe.Pointer, size int, err *errors.Error) b
 
 func CreateCircularMemoryMapping(realSize int, virtualSize int, err *errors.Error) (unsafe.Pointer, bool) {
 	const check = 0xDEADBEEF
+
+	if virtualSize < realSize {
+		return nil, err.New().S("real size ").D(realSize).S(" must not be greater than virtual size ").D(virtualSize).OK()
+	}
 
 	/* TODO(anton2920): enable mappings backed by large pages. */
 	realSize = ints.AlignUpPow2(realSize, PageSize)
@@ -81,9 +91,10 @@ func CreateCircularMemoryMapping(realSize int, virtualSize int, err *errors.Erro
 		if value := *(*uint32)(pointers.Add(ptr, uintptr(i))); value != check {
 			freebsd.Munmap(ptr, uint(virtualSize), err)
 			freebsd.Close(fd, err)
-			return nil, err.New().S("At offset ").D(i).S(" expected to read ").D(check).S(", but got ").D(int(value)).S(" instead").OK()
+			return nil, err.New().S("at offset ").D(i).S(" expected to read ").D(check).S(", but got ").D(int(value)).S(" instead").OK()
 		}
 	}
+	*(*uint32)(ptr) = 0
 
 	freebsd.Close(fd, err)
 	return ptr, true
