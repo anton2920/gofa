@@ -5,7 +5,6 @@ import (
 	"unsafe"
 
 	"github.com/anton2920/gofa/audio/wave"
-	"github.com/anton2920/gofa/context"
 	"github.com/anton2920/gofa/ints"
 	"github.com/anton2920/gofa/os/posix/freebsd"
 )
@@ -71,13 +70,13 @@ func SetDeviceParameters(fd int32, params DeviceParameters) error {
 	channels := int32(params.Channels)
 	speed := int32(params.SamplingRate)
 
-	if !freebsd.Ioctl(&context.Context{}, fd, SNDCTL_DSP_SETFMT, unsafe.Pointer(&format)) {
+	if !freebsd.Ioctl(fd, SNDCTL_DSP_SETFMT, unsafe.Pointer(&format), nil) {
 		return errors.New("failed to set sample format")
 	}
-	if !freebsd.Ioctl(&context.Context{}, fd, SNDCTL_DSP_CHANNELS, unsafe.Pointer(&channels)) {
+	if !freebsd.Ioctl(fd, SNDCTL_DSP_CHANNELS, unsafe.Pointer(&channels), nil) {
 		return errors.New("failed to set number of channels")
 	}
-	if !freebsd.Ioctl(&context.Context{}, fd, SNDCTL_DSP_SPEED, unsafe.Pointer(&speed)) {
+	if !freebsd.Ioctl(fd, SNDCTL_DSP_SPEED, unsafe.Pointer(&speed), nil) {
 		return errors.New("failed to set sampling rate")
 	}
 

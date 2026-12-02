@@ -4,7 +4,6 @@ import (
 	"errors"
 	"unsafe"
 
-	"github.com/anton2920/gofa/context"
 	"github.com/anton2920/gofa/os/posix/freebsd"
 )
 
@@ -22,7 +21,7 @@ var (
 
 func (d *Device) OutputBufferAvailableSpace() (int, error) {
 	var ab AudioBufInfo
-	if !freebsd.Ioctl(&context.Context{}, int32(d.Handle), SNDCTL_DSP_GETOSPACE, unsafe.Pointer(&ab)) {
+	if !freebsd.Ioctl(int32(d.Handle), SNDCTL_DSP_GETOSPACE, unsafe.Pointer(&ab), nil) {
 		return -1, errors.New("failed to get output audio buf info")
 	}
 	return int(ab.Bytes), nil

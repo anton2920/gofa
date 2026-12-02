@@ -3,7 +3,6 @@ package oss
 import (
 	"errors"
 
-	"github.com/anton2920/gofa/context"
 	"github.com/anton2920/gofa/os"
 	"github.com/anton2920/gofa/os/posix/freebsd"
 )
@@ -24,7 +23,7 @@ const (
 func Open(path string, mode Mode, params ...DeviceParameters) (Device, error) {
 	var d Device
 
-	fd, ok := freebsd.Open(&context.Context{}, path, int32(mode), 0)
+	fd, ok := freebsd.Open(path, int32(mode), 0, nil)
 	if !ok {
 		return d, errors.New("failed ot open audio device")
 	}
@@ -41,7 +40,7 @@ func Open(path string, mode Mode, params ...DeviceParameters) (Device, error) {
 	}
 
 	if err := SetDeviceParameters(fd, result); err != nil {
-		freebsd.Close(&context.Context{}, fd)
+		freebsd.Close(fd, nil)
 		return d, errors.New("failed to set device parameters")
 	}
 
@@ -52,9 +51,9 @@ func Open(path string, mode Mode, params ...DeviceParameters) (Device, error) {
 }
 
 func (d *Device) Close() bool {
-	return os.CloseHandle(&context.Context{}, d.Handle)
+	return os.CloseHandle(d.Handle, nil)
 }
 
 func (d *Device) Write(buf []byte) (int, bool) {
-	return os.WriteToFile(&context.Context{}, d.Handle, buf)
+	return os.WriteToFile(d.Handle, buf, nil)
 }
