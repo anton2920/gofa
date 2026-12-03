@@ -56,44 +56,30 @@ func OpenOrCreateFile(path string, rw bits.Flags, creat bits.Flags, perms uint, 
 }
 
 //go:nosplit
-func CloseHandle(f Handle, err *errors.Error) bool {
-	return freebsd.Close(int32(f), err)
+func CloseHandle(fd Handle, err *errors.Error) bool {
+	return freebsd.Close(int32(fd), err)
 }
 
 //go:nosplit
-func ReadFromFile(f Handle, buf []byte, err *errors.Error) (int, bool) {
-	return freebsd.Read(int32(f), buf, err)
+func ReadFromFile(fd Handle, buf []byte, err *errors.Error) (int, bool) {
+	return freebsd.Read(int32(fd), buf, err)
 }
 
 //go:nosplit
-func ReadFromFileAt(f Handle, buf []byte, offt int64, err *errors.Error) (int, bool) {
-	return freebsd.Pread(int32(f), buf, offt, err)
+func ReadFromFileAt(fd Handle, buf []byte, offt int64, err *errors.Error) (int, bool) {
+	return freebsd.Pread(int32(fd), buf, offt, err)
 }
 
-func WriteToFile(f Handle, buf []byte, err *errors.Error) (int, bool) {
-	return freebsd.Write(int32(f), buf, err)
-}
-
-//go:nosplit
-func WriteToFileAt(f Handle, buf []byte, offt int64, err *errors.Error) (int, bool) {
-	return freebsd.Pwrite(int32(f), buf, offt, err)
+func WriteToFile(fd Handle, buf []byte, err *errors.Error) (int, bool) {
+	return freebsd.Write(int32(fd), buf, err)
 }
 
 //go:nosplit
-func ResizeFile(f Handle, size int, err *errors.Error) bool {
-	return freebsd.Ftruncate(int32(f), int64(size), err)
+func WriteToFileAt(fd Handle, buf []byte, offt int64, err *errors.Error) (int, bool) {
+	return freebsd.Pwrite(int32(fd), buf, offt, err)
 }
 
-func ToggleHandleFlags(f Handle, toggle bits.Flags, err *errors.Error) bool {
-	_flags, ok := freebsd.Fcntl(int32(f), freebsd.F_GETFL, 0, err)
-	if !ok {
-		return err.Wrap("failed to get handle status flags")
-	}
-	flags := bits.Flags(_flags)
-
-	flags.Toggle(toggle)
-	if _, ok := freebsd.Fcntl(int32(f), freebsd.F_SETFL, int32(flags), err); !ok {
-		return err.Wrap("failed to set handle status flags")
-	}
-	return true
+//go:nosplit
+func ResizeFile(fd Handle, size int, err *errors.Error) bool {
+	return freebsd.Ftruncate(int32(fd), int64(size), err)
 }
